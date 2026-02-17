@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Teacher Dashboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #ecf0f1;
+      padding: 20px;
+    }
+
+    nav {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    nav a {
+      margin: 0 10px;
+      text-decoration: none;
+      color: #2980b9;
+      font-weight: bold;
+    }
+
+    nav a:hover {
+      text-decoration: underline;
+    }
+
+    h2 {
+      text-align: center;
+      color: #2c3e50;
+      margin-top: 40px;
+    }
+
+    input[type="text"] {
+      display: block;
+      margin: 20px auto;
+      padding: 10px;
+      width: 300px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #ccc;
+      text-align: left;
+    }
+
+    th {
+      background-color: #3498db;
+      color: white;
+    }
+
+    tr:hover {
+      background-color: #f1f1f1;
+    }
+
+    .no-records {
+      text-align: center;
+      color: red;
+      margin-top: 20px;
+    }
+
+    #loader {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      z-index: 1;
+      width: 150px;
+      height: 150px;
+      margin: -75px 0 0 -75px;
+      border: 16px solid #f3f3f3;
+      border-radius: 50%;
+      border-top: 16px solid red;
+      border-bottom: 16px solid blue;
+      animation: spin 2s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .animate-bottom {
+      position: relative;
+      animation: animate-bottom 1s;
+    }
+
+    input[type="text"]:focus {
+      width: 80%;
+      background: rgb(211, 198, 198);
+      color: white;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+
+  <script>
+    let loaderTimeout;
+    function myFunction() {
+      loaderTimeout = setTimeout(showPage, 2000);
+    }
+
+    function showPage() {
+      document.getElementById("loader").style.display = "none";
+      document.getElementById("myDiv").style.display = "block";
+    }
+  </script>
+</head>
+
+<body onload="myFunction()" style="margin:0;">
+  <div id="loader"></div>
+
+  <div style="display:none;" id="myDiv" class="animate-bottom">
+    <!-- 🔗 Navigation Links -->
+    <nav>
+      <a href="register.html">Register Student</a> |
+      <a href="index.html">Mark Attendance</a> |
+      <a href="dashboard.html">View Dashboard</a>
+    </nav>
+
+    <h2>Attendance Records</h2>
+
+    <!-- 🔍 Search Field -->
+    <input type="text" id="searchInput" placeholder="Search by Reg No or Name">
+
+    <!-- 📋 Attendance Records Table -->
+    <table id="attendanceTable">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Reg No</th>
+          <th>Date</th>
+          <th>Time</th>
+          <th>Method</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <!-- Filled dynamically -->
+      </tbody>
+    </table>
+
+    <div class="no-records" id="noRecords" style="display: none;">
+      No records found.
+    </div>
+
+    <!-- 📊 Attendance Summary Table -->
+    <h2>Attendance Summary (Per Student)</h2>
+
+    <table id="summaryTable">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Reg No</th>
+          <th>Days Present</th>
+          <th>Attendance %</th>
+        </tr>
+      </thead>
+      <tbody id="summaryBody">
+        <!-- Filled dynamically -->
+      </tbody>
+    </table>
+
+    <br>
+
+    <!-- 📄 Export Attendance PDF -->
+    <a href="http://127.0.0.1:5000/attendance-report" target="_blank">
+      <button style="color:white;background:grey;">📄 Export Full Attendance PDF</button>
+    </a>
+  </div>
+
+  <!-- 📜 JavaScript Logic -->
+  <script>
+    const searchInput = document.getElementById('searchInput');
+    const tableBody = document.getElementById('tableBody');
+    const summaryBody = document.getElementById('summaryBody');
+    const noRecords = document.getElementById('noRecords');
+    let records = [];
+
+    // 🔄 Fetch all detailed attendance records
+    async function fetchRecords() {
+      try {
+        const res = await fetch('http://127.0.0.1:5000/attendance/all');
+        records = await res.json();
+        displayRecords(records);
+      } catch (err) {
+        tableBody.innerHTML = '<tr><td colspan="5" style="color:red;">❌ Error fetching records. Ensure the backend is running at port 5000.</td></tr>';
+        console.error(err);
+      }
+    }
+
+    // 📤 Display attendance records
+    function displayRecords(data) {
+      tableBody.innerHTML = '';
+      if (data.length === 0) {
+        noRecords.style.display = 'block';
+        return;
+      }
+      noRecords.style.display = 'none';
+
+      data.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${row.name}</td>
+          <td>${row.reg_no}</td>
+          <td>${row.date}</td>
+          <td>${row.time}</td>
+          <td>${row.method}</td>
+        `;
+        tableBody.appendChild(tr);
+      });
+    }
+
+    // 🔍 Search filter
+    searchInput.addEventListener('input', () => {
+      const term = searchInput.value.toLowerCase();
+      const filtered = records.filter(record =>
+        record.name.toLowerCase().includes(term) ||
+        record.reg_no.toLowerCase().includes(term)
+      );
+      displayRecords(filtered);
+    });
+
+    // 📊 Fetch attendance summary per student
+    async function fetchSummary() {
+      try {
+        const res = await fetch('http://127.0.0.1:5000/attendance/summary');
+        const data = await res.json();
+        displaySummary(data); // directly use the returned array
+      } catch (err) {
+        summaryBody.innerHTML = '<tr><td colspan="4" style="color:red;">❌ Error loading summary.</td></tr>';
+        console.error(err);
+      }
+    }
+
+    // ➗ Calculate attendance %
+    function calculatePercentage(days) {
+      const totalPossibleDays = 20; // Replace with actual value if available
+      const percentage = (days / totalPossibleDays) * 100;
+      return `${percentage.toFixed(1)}%`;
+    }
+
+    // 🧾 Display summary in table
+    function displaySummary(data) {
+      summaryBody.innerHTML = '';
+      data.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${row.name}</td>
+          <td>${row.reg_no}</td>
+          <td>${row.days_present}</td>
+          <td>${calculatePercentage(row.days_present)}</td>
+        `;
+        summaryBody.appendChild(tr);
+      });
+    }
+
+    // 🔄 Load data on page load
+    fetchRecords();
+    fetchSummary();
+  </script>
+</body>
+</html>

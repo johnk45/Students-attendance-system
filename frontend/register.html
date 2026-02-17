@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Register Student</title>
+
+  <!-- ✅ Load face-api.js -->
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(to right, #16a085, #f4d03f);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+    }
+
+    .container {
+      background-color: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      width: 350px;
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #2c3e50;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: bold;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 15px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background-color: #27ae60;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #1e8449;
+    }
+
+    .message {
+      margin-top: 10px;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    nav {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    nav a {
+      margin: 0 10px;
+      text-decoration: none;
+      color: #2980b9;
+      font-weight: bold;
+    }
+
+    nav a:hover {
+      text-decoration: underline;
+    }
+
+    video {
+      display: block;
+      margin: 10px auto;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <a href="register.html">Register Student</a> |
+      <a href="index.html">Mark Attendance</a>
+    </nav>
+
+    <h2>Register Student</h2>
+
+    <form id="register-form">
+      <label for="regNo">Registration Number:</label> 
+      <input type="text" id="regNo" name="regNo" required />
+
+      <label for="name">Student Name:</label>
+      <input type="text" id="name" name="name" required />
+
+      <label for="parent_email">Parent Email:</label>
+<input type="email" id="parent_email" name="parent_email" required>
+
+<label for="parent_phone">Parent Phone (optional):</label>
+<input type="text" id="parent_phone" name="parent_phone">
+
+
+      <video id="video" width="300" height="240" autoplay muted></video>
+
+      <button type="submit">Capture & Register</button>
+    </form>
+
+    <div class="message" id="messageBox"></div>
+  </div>
+
+  <!-- ✅ Complete JavaScript for handling face capture and form submission -->
+  <script>
+    const form = document.getElementById('register-form');
+    const messageBox = document.getElementById('messageBox');
+    const video = document.getElementById('video');
+
+    // Load face-api models
+    async function loadModels() {
+      await faceapi.nets.tinyFaceDetector.loadFromUri('./models');
+      await faceapi.nets.faceLandmark68Net.loadFromUri('./models');
+      await faceapi.nets.faceRecognitionNet.loadFromUri('./models');
+      console.log("Models loaded");
+    }
+
+    // Start webcam
+    async function startCamera() {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: {} });
+      video.srcObject = stream;
+    }
+
+    // Capture face encoding
+    async function captureFaceEncoding() {
+      const detection = await faceapi
+        .detectSingleFace(video, new faceapi.TinyFaceDetectorOptions())
+        .withFaceLandmarks()
+        .withFaceDescriptor();
+
+      if (!detection) return null;
+      return Array.from(detection.descriptor); // Float32Array to normal array
+    }
+
+    // Handle registration
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const regNo = document.getElementById('regNo').value.trim();
+      const name = document.getElementById('name').value.trim();
+
+      if (!regNo || !name) {
+        messageBox.textContent = "Please fill all fields.";
+        messageBox.style.color = 'red';
+        return;
+      }
+
+      messageBox.textContent = "Capturing face...";
+
+      const encoding = await captureFaceEncoding();
+      if (!encoding) {
+        messageBox.textContent = "No face detected. Try again.";
+        messageBox.style.color = 'red';
+        return;
+      }
+
+      try {
+        const res = await fetch('http://127.0.0.1:5000/register-student', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            reg_no: regNo,
+            name: name,
+            face_encoding: encoding
+          })
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          messageBox.textContent = data.message;
+          messageBox.style.color = 'green';
+        } else {
+          messageBox.textContent = data.error || "Registration failed.";
+          messageBox.style.color = 'red';
+        }
+      } catch (err) {
+        messageBox.textContent = "Server error.";
+        messageBox.style.color = 'red';
+      }
+    });
+
+    // On load
+    window.onload = async () => {
+      await loadModels();
+      await startCamera();
+    };
+  </script>
+</body>
+</html>
+

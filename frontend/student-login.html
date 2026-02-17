@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Portal - Login</title>
+  <link rel="icon" href="data:,">
+
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+  <div class="bg-white shadow-xl rounded-2xl p-8 max-w-md w-full">
+    <h2 class="text-2xl font-bold mb-4 text-center text-blue-600">Student Login</h2>
+    <form id="loginForm" class="space-y-4">
+      <div>
+        <label class="block text-sm font-medium text-gray-700">Registration Number</label>
+        <input type="text" id="reg_no" name="reg_no" required class="mt-1 px-3 py-2 w-full border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+      <div>
+        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-md transition">Login</button>
+      </div>
+    </form>
+    <p id="loginMessage" class="text-center text-sm mt-4"></p>
+  </div>
+
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const regNo = document.getElementById('reg_no').value;
+
+      const response = await fetch('http://127.0.0.1:5000/student-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reg_no: regNo })
+      });
+
+      const result = await response.json();
+      const msgEl = document.getElementById('loginMessage');
+
+      if (response.ok) {
+        localStorage.setItem('student', JSON.stringify(result));
+        window.location.href = 'dashboard.html';
+      } else {
+        msgEl.textContent = result.error || 'Login failed';
+        msgEl.classList.add('text-red-500');
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{
+	"folders": [
+		{
+			"path": "../../../../Users/ADMIN/Desktop/list"
+		},
+		{
+			"path": "../../../../Users/ADMIN/Desktop/validation"
+		},
+		{
+			"path": "../../../../Users/ADMIN/Desktop/p"
+		},
+		{
+			"path": "../../../../Users/ADMIN/Desktop/cprogram"
+		}
+	],
+	"settings": {
+		"liveServer.settings.port": 5501,
+		"liveServer.settings.multiRootWorkspaceName": "list"
+	}
+}
